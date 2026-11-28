@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>UNMASK — Daily Word Puzzle</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #121213;
+    --tile-bg: #f4f4f5;
+    --tile-border: #d4d4d8;
+    --correct: #6aaa64;
+    --incorrect: #787c7e;
+    --card-bg: #ffffff;
+    --panel-soft: #f4f4f5;
+    --btn-bg: #121213;
+    --btn-fg: #ffffff;
+    --input-border: #d4d4d8;
+    --muted: #71717a;
+    --shadow: 0 8px 30px rgba(0,0,0,0.08);
+    --status-err-bg: #fee2e2;
+    --status-err-fg: #b91c1c;
+    --status-ok-bg: #dcfce7;
+    --status-ok-fg: #166534;
+    --key-bg: #d4d4d8;
+    --key-fg: #121213;
+  }
+
+  body.dark {
+    --bg: #121213;
+    --fg: #ffffff;
+    --tile-bg: #1a1a1c;
+    --tile-border: #3a3a3c;
+    --correct: #538d4e;
+    --incorrect: #3a3a3c;
+    --card-bg: #18181b;
+    --panel-soft: #1f1f23;
+    --btn-bg: #ffffff;
+    --btn-fg: #121213;
+    --input-border: #3a3a3c;
+    --shadow: 0 8px 30px rgba(0,0,0,0.5);
+    --status-err-bg: #4c1d1d;
+    --status-err-fg: #fecaca;
+    --status-ok-bg: #14532d;
+    --status-ok-fg: #bbf7d0;
+    --key-bg: #818384;
+    --key-fg: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.25s ease, color 0.25s ease;
+    touch-action: manipulation;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 500px;
+    padding: 14px 14px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Header */
+  header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px 14px;
+    border-bottom: 1px solid var(--input-border);
+    margin-bottom: 18px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .help-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--input-border);
+    background: var(--panel-soft);
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .toggle {
+    position: relative;
+    width: 56px;
+    height: 30px;
+    background: var(--panel-soft);
+    border: 1.5px solid var(--input-border);
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle .thumb {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+  }
+  .toggle .thumb::after { content: "☀"; }
+  body.dark .toggle .thumb { transform: translateX(26px); }
+  body.dark .toggle .thumb::after { content: "☾"; }
+
+  /* Mystery Word Card */
+  .topsecret {
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 16px;
+    padding: 16px 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+    text-align: center;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  body.dark .section-label { color: #a1a1aa; }
+
+  .progress-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--panel-soft);
+    color: var(--fg);
+    border: 1px solid var(--input-border);
+  }
+
+  #targetDisplay {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .target-letter {
+    flex: 1 1 0;
+    max-width: 34px;
+    aspect-ratio: 1 / 1;
+    font-size: clamp(0.85rem, 3.8vw, 1.2rem);
+    border: 2px solid var(--tile-border);
+    background: var(--tile-bg);
+    color: var(--fg);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    border-radius: 7px;
+    user-select: none;
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .target-letter.revealed {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: #ffffff;
+    animation: flip 0.45s ease;
+  }
+
+  @keyframes flip {
+    0% { transform: rotateX(0deg); }
+    50% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  /* 5x5 Guess Grid */
+  .grid-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  body.dark .grid-label { color: #a1a1aa; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 58px);
+    gap: 7px;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  .cell {
+    width: 58px;
+    height: 58px;
+    border: 2px solid var(--tile-border);
+    background: var(--tile-bg);
+    color: var(--fg);
+    font-size: 28px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    border-radius: 8px;
+    user-select: none;
+    transition: border-color 0.15s ease, background 0.25s ease;
+  }
+  .cell.filled { border-color: var(--fg); animation: pop 0.12s ease; }
+  .cell.green {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: #ffffff;
+    animation: pop 0.3s ease;
+  }
+  .cell.grey {
+    background: var(--incorrect);
+    border-color: var(--incorrect);
+    color: #ffffff;
+    animation: pop 0.3s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  .shaking { animation: shake 0.38s ease; }
+
+  /* Status & End Card */
+  .status-wrap {
+    width: 100%;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  #status {
+    width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 9px 12px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--panel-soft);
+    border: 1px solid var(--input-border);
+  }
+  body.dark #status { color: #a1a1aa; }
+  #status.error { background: var(--status-err-bg); color: var(--status-err-fg); border-color: transparent; }
+  #status.ok { background: var(--status-ok-bg); color: var(--status-ok-fg); border-color: transparent; }
+
+  .end-actions {
+    display: none;
+    width: 100%;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .end-actions.visible { display: flex; }
+
+  .action-btn {
+    flex: 1;
+    height: 46px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  #shareBtn { background: var(--correct); color: #ffffff; }
+  #practiceBtn { background: var(--panel-soft); color: var(--fg); border: 1px solid var(--input-border); }
+
+  /* On-Screen Keyboard */
+  .keyboard {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .key {
+    flex: 1;
+    height: 50px;
+    max-width: 44px;
+    border: none;
+    border-radius: 7px;
+    background: var(--key-bg);
+    color: var(--key-fg);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, transform 0.08s ease;
+  }
+  .key:active { transform: scale(0.94); }
+  .key.wide {
+    flex: 1.5;
+    max-width: 68px;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .key.green { background: var(--correct); color: #ffffff; }
+  .key.grey { background: var(--incorrect); color: #ffffff; opacity: 0.7; }
+
+  #meta {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  body.dark #meta { color: #a1a1aa; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card-bg);
+    color: var(--fg);
+    border: 1px solid var(--input-border);
+    border-radius: 16px;
+    max-width: 400px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 12px; }
+  .modal p, .modal li { font-size: 14px; line-height: 1.5; color: var(--muted); margin-bottom: 10px; }
+  body.dark .modal p, body.dark .modal li { color: #a1a1aa; }
+  .modal ul { padding-left: 18px; margin-bottom: 16px; }
+  .modal button {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    border: none;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body class="dark">
+  <div class="app">
+    <header>
+      <div class="header-left">
